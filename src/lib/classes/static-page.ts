@@ -6,7 +6,7 @@ export default class StaticPage {
   body?: string;
   heroImage?: string;
   file?: string;
-  table?: { [key: string]: string }[];
+  table?: { columns: { key: string; label: string }[]; rows: Record<string, string>[] };
 
   static fromContentJson(contentJson: ContentJson): StaticPage {
     let tableData = [];

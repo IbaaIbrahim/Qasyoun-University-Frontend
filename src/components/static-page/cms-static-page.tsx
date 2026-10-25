@@ -49,18 +49,7 @@ export default async function CmsStaticPage({
   const heroSrc = resolveUploadSrc(heroRaw, "");
 
   // --- Dynamic Table Logic (Pre-processed) ---
-  const tableData = pageData?.table || [];
-
-  // Resolve column configuration from ReferenceTypes
-  const referenceKey = cfg?.referenceKey;
-  const sectionConfig =
-    referenceKey && sectionValue
-      ? (ReferenceTypes[referenceKey].sections as Record<string, unknown>)?.[
-      sectionValue
-      ] as { keys?: { table?: { columns?: Record<string, { name: string }> } } }
-      : null;
-  const tableColumns = sectionConfig?.keys?.table?.columns || {};
-  const columnKeys = Object.keys(tableColumns);
+  const tableData = pageData?.table || { columns: [], rows: [] };
 
   // --- PDF File Logic (Pre-processed) ---
   const pdfHref = pageData?.file ? resolveUploadSrc(pageData.file, "") : "";
@@ -99,12 +88,12 @@ export default async function CmsStaticPage({
                       className="cms-static-page-body"
                       dangerouslySetInnerHTML={{ __html: body }}
                     />
-                  ) : !tableData.length && !pdfHref ? (
+                  ) : !tableData?.rows?.length && !pdfHref ? (
                     <p className="text-muted mb-0">{tStatic("empty")}</p>
                   ) : null}
 
                   {/* Render Table if exists */}
-                  {tableData.length > 0 && columnKeys.length > 0 && (
+                  {tableData?.rows?.length > 0 && tableData?.columns?.length > 0 && (
                     <div className="mt-40">
                       <div className="table-responsive">
                         <table className="table table-hover align-middle mb-0">
@@ -125,45 +114,30 @@ export default async function CmsStaticPage({
                               >
                                 #
                               </th>
-                              {columnKeys.map((key) => {
-                                const colCfg = tableColumns[key];
-                                // The colCfg.name is a full key like "qpu.dynamicContent.name"
-                                // next-intl handles nested keys if passed correctly.
-                                // If the key starts with "qpu.", we can try to translate it from the root or slice it.
-                                let label = key;
-                                try {
-                                  const translateKey = colCfg.name.replace(
-                                    "qpu.",
-                                    "",
-                                  );
-                                  label = tQpu(translateKey as never);
-                                } catch {
-                                  label = colCfg.name;
-                                }
-
+                              {tableData.columns.map((col, index) => {
                                 return (
                                   <th
-                                    key={key}
+                                    key={col.key}
                                     scope="col"
                                     style={{
                                       backgroundColor: "inherit",
                                       color: "inherit",
                                     }}
                                   >
-                                    {label}
+                                    {col.label || `Column ${index + 1}`}
                                   </th>
                                 );
                               })}
                             </tr>
                           </thead>
                           <tbody>
-                            {tableData.map((row, idx) => (
+                            {tableData.rows.map((row, idx) => (
                               <tr key={idx}>
                                 <td className="text-muted fw-bold">
                                   {idx + 1}
                                 </td>
-                                {columnKeys.map((key) => (
-                                  <td key={key}>{row[key] || "—"}</td>
+                                {tableData.columns.map((col) => (
+                                  <td key={col.key}>{row[col.key] || "—"}</td>
                                 ))}
                               </tr>
                             ))}
