@@ -9,13 +9,25 @@ export default class StaticPage {
   table?: { columns: { key: string; label: string }[]; rows: Record<string, string>[] };
 
   static fromContentJson(contentJson: ContentJson): StaticPage {
-    let tableData = [];
+    type Table = NonNullable<StaticPage["table"]>;
+    let tableData: Table = { columns: [], rows: [] };
     try {
-      const rawTable = contentJson.contentMetasJson?.["table"];
-      if (typeof rawTable === "string" && rawTable.trim().length > 0) {
-        tableData = JSON.parse(rawTable);
-      } else if (Array.isArray(rawTable)) {
-        tableData = rawTable;
+      const rawTable = contentJson.contentMetasJson?.["table"] as unknown;
+      let parsed: unknown = rawTable;
+      if (typeof rawTable === "string") {
+        parsed = rawTable.trim().length > 0 ? JSON.parse(rawTable) : null;
+      }
+      if (Array.isArray(parsed)) {
+        // Legacy format: array of row objects; derive columns from keys.
+        const rows = parsed as Record<string, string>[];
+        const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r ?? {}))));
+        tableData = { columns: keys.map((key) => ({ key, label: key })), rows };
+      } else if (parsed && typeof parsed === "object") {
+        const t = parsed as Partial<Table>;
+        tableData = {
+          columns: Array.isArray(t.columns) ? t.columns : [],
+          rows: Array.isArray(t.rows) ? t.rows : [],
+        };
       }
     } catch {
       // ignore
